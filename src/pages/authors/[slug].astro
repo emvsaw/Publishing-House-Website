@@ -15,20 +15,17 @@ export async function getStaticPaths() {
       author: author.data,
       books: books
         .filter(b => b.data.authorSlug === author.data.slug)
-        .sort((a, b) => new Date(b.data.releaseDate).getTime() - new Date(a.data.releaseDate).getTime()),
+        .sort((a, b) => b.data.readingOrder - a.data.readingOrder),
     },
   }));
 }
 
 const { author, books } = Astro.props;
-// Lead with the featured book (e.g. a series Book 1) if one is marked, else the newest.
+// Lead with the featured book (e.g. a series Book 1) if one is marked, else the latest in reading order.
 const latestRelease = books.find(b => b.data.featured) ?? books[0];
 const freeTitle = author.freeBook?.title?.trim().toLowerCase();
-// "All Books in Reading Order" = the complete catalogue (oldest first).
-const fullCatalog = [...books].sort((a, b) =>
-  (a.data.readingOrder ?? new Date(a.data.releaseDate).getTime()) -
-  (b.data.readingOrder ?? new Date(b.data.releaseDate).getTime())
-);
+// "All Books in Reading Order" = the complete catalogue (by reading order).
+const fullCatalog = [...books].sort((a, b) => a.data.readingOrder - b.data.readingOrder);
 const theme = author.theme ?? null;
 // The Coming Soon banner's cover is author frontmatter, but it usually also
 // exists as a real book entry — link to that book's page when it matches.

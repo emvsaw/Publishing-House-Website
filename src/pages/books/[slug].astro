@@ -24,7 +24,6 @@ const bookSchema = {
   genre: book.data.genre,
   image: `https://redwoodbaypress.com${book.data.cover}`,
   url: bookUrl,
-  datePublished: book.data.releaseDate,
   author: author ? {
     '@type': 'Person',
     name: author.data.name,

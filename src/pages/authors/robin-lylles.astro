@@ -8,7 +8,7 @@ const allBooks = await getCollection('books');
 const author = allAuthors.find(a => a.data.slug === 'robin-lylles')!.data;
 const books = allBooks
   .filter(b => b.data.authorSlug === 'robin-lylles')
-  .sort((a, b) => new Date(b.data.releaseDate).getTime() - new Date(a.data.releaseDate).getTime());
+  .sort((a, b) => b.data.readingOrder - a.data.readingOrder);
 
 const freeTitle = author.freeBook?.title?.trim().toLowerCase();
 // The free reader magnet gets its own opt-in bar and "Get It Free" card;
@@ -17,10 +17,7 @@ const nonFreeBooks = books.filter(b => b.data.title.trim().toLowerCase() !== fre
 const heroBooks = nonFreeBooks.slice(0, 5); // top 5 for hero carousel
 const latestReleases = nonFreeBooks.slice(0, 3);
 // "All Books in Reading Order" = the complete catalogue, including the prequel.
-const fullCatalog = [...books].sort((a, b) =>
-  (a.data.readingOrder ?? new Date(a.data.releaseDate).getTime()) -
-  (b.data.readingOrder ?? new Date(b.data.releaseDate).getTime())
-);
+const fullCatalog = [...books].sort((a, b) => a.data.readingOrder - b.data.readingOrder);
 // The Coming Soon banner's cover is author frontmatter, but it usually also
 // exists as a real book entry — link to that book's page when it matches.
 const soonTitle = author.comingSoon?.title?.trim().toLowerCase();

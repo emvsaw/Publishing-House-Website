@@ -49,8 +49,7 @@ const books = defineCollection({
     cover: z.string(),
     blurb: z.string(),
     tagline: z.string().optional(),
-    releaseDate: z.string(),
-    readingOrder: z.number().optional(),
+    readingOrder: z.number(),
     buyLinks: z.object({
       amazon: z.string().optional(),
       barnesAndNoble: z.string().optional(),

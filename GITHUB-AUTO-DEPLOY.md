@@ -223,7 +223,7 @@ The covers are:
 Please create book content files for each one. Use these blurbs:
 [paste each book title and its blurb]
 
-All books are in the [Your Genre] genre and releaseDate should be today.
+All books are in the [Your Genre] genre and readingOrder should follow the series order (0 for a free prequel).
 ```
 
 ### Change the color scheme

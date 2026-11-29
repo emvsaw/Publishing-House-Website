@@ -5,7 +5,7 @@ genre: Historical Mystery
 cover: "/images/covers-optimized/clara-regly/the-nabataean-grave.jpg"
 blurb: "Petra, 1925. A fall from the cliffs, a case the British have already closed, and a letter addressed to Toni's late father. The deeper she digs, the closer the theft runs to her own family's name."
 tagline: "Rose-red stone, desert stars, and a dead man with two names."
-releaseDate: "2026-07-01"
+readingOrder: 2
 featured: false
 ---
 

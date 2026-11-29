@@ -8,22 +8,19 @@ const allBooks = await getCollection('books');
 const author = allAuthors.find(a => a.data.slug === 'brianna-wilde')!.data;
 const books = allBooks
   .filter(b => b.data.authorSlug === 'brianna-wilde')
-  .sort((a, b) => new Date(b.data.releaseDate).getTime() - new Date(a.data.releaseDate).getTime());
+  .sort((a, b) => b.data.readingOrder - a.data.readingOrder);
 
 const freeTitle = author.freeBook?.title?.trim().toLowerCase();
 const soonTitle = author.comingSoon?.title?.trim().toLowerCase();
 // Keep the free reader magnet in its own opt-in bar; show every other book in the carousel.
 const heroBooks = books.filter(b => b.data.title.trim().toLowerCase() !== freeTitle);
 const listable = books.filter(b => b.data.title.trim().toLowerCase() !== freeTitle && b.data.title.trim().toLowerCase() !== soonTitle);
-// Put available books with live purchase links first, then preserve newest-first order.
+// Put available books with live purchase links first, then preserve that order.
 const latestReleases = [...listable]
   .sort((a, b) => Number(Boolean(b.data.buyLinks?.amazon)) - Number(Boolean(a.data.buyLinks?.amazon)))
   .slice(0, 2);
-// "All Books in Reading Order" = the complete catalogue (oldest first).
-const fullCatalog = [...books].sort((a, b) =>
-  (a.data.readingOrder ?? new Date(a.data.releaseDate).getTime()) -
-  (b.data.readingOrder ?? new Date(b.data.releaseDate).getTime())
-);
+// "All Books in Reading Order" = the complete catalogue (by reading order).
+const fullCatalog = [...books].sort((a, b) => a.data.readingOrder - b.data.readingOrder);
 ---
 
 <AuthorLandingLayout title={`${author.name} | Dark Mafia Romance Author`} description={`Books by ${author.name}. Obsessive heroes, dangerous bargains, and romance with a body count, on the page, not off it.`} authorName={author.name}>

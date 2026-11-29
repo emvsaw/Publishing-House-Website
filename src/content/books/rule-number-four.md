@@ -4,7 +4,7 @@ authorSlug: brianna-wilde
 genre: Dark Mafia Romance
 cover: "/images/covers/brianna-wilde/rule-number-four.jpg"
 blurb: "Seraphina came to Nico Valtier's guarded compound with four rules. The last one forbids him from touching her. Get a free, explicit alternate encounter from The Velvet Reckoning."
-releaseDate: "2026-11-01"
+readingOrder: 0
 tags:
   - Dark Mafia Romance
   - Free Novella

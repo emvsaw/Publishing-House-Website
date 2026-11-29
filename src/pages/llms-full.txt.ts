@@ -30,7 +30,7 @@ export async function GET() {
         `URL: ${siteUrl}/books/${book.id}/`,
         `Author: ${author?.name ?? book.data.authorSlug}`,
         `Genre: ${book.data.genre}`,
-        `Release date: ${book.data.releaseDate}`,
+        `Reading order: ${book.data.readingOrder}`,
         `Description: ${book.data.blurb}`,
         book.data.buyLinks?.amazon ? `Purchase link: ${book.data.buyLinks.amazon}` : 'Status: Coming soon',
         '',

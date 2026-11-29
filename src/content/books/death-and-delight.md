@@ -4,9 +4,10 @@ authorSlug: robin-lylles
 genre: Cozy Mystery
 cover: "/images/covers-optimized/robin-lylles/death-and-delight.jpg"
 blurb: "She came to Spain for a fresh start. The village supplied a body. When a commissioner collapses after the festival toast and suspicion falls on her cook's cousin, Goya Winters Sánchez must find out who is rewriting the story. Book 1 of the Calablanca Cozy Mysteries."
-releaseDate: "2026-08-01"
 readingOrder: 1
 featured: true
+buyLinks:
+  amazon: "https://mybook.to/NzY5Hlp"
 ---
 
 **She came to Spain for a fresh start. The village supplied a body.**

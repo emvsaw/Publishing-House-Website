@@ -4,7 +4,6 @@ authorSlug: robin-lylles
 genre: Cozy Mystery
 cover: "/images/covers-optimized/robin-lylles/tapas-and-traitors.jpg"
 blurb: "The wine is breathing. The host isn't. Goya and Daniel only wanted one quiet weekend at Bodega del Mar, without the whole village watching. Book 2 of the Calablanca Cozy Mysteries."
-releaseDate: "2026-12-01"
 readingOrder: 2
 featured: false
 ---

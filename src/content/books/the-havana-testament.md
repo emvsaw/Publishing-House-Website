@@ -5,7 +5,7 @@ genre: Historical Mystery
 cover: "/images/covers-optimized/clara-regly/the-havana-testament.jpg"
 blurb: "Havana, 1926. The paintings are genuine. The silver is genuine. The papers that say the family owns them are not. And a pianist Toni has never stopped thinking about is about to walk back into her life."
 tagline: "Rum, ruined palaces, and a fortune that was never theirs to sell."
-releaseDate: "2026-12-01"
+readingOrder: 3
 featured: false
 ---
 
