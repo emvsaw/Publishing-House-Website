@@ -19,6 +19,6 @@ In one week she's hired to catalogue a dead man's dazzling private museum, and a
 
 Toni has her eye, her nerve, a small white dog who judges everyone, and a formidable Viennese housekeeper who moved in without asking. What she does not have, and does not want, is anyone who can make her laugh. Then an American pianist sits down at her table.
 
-**Inside:** 1920s glamour · amateur sleuth · grumpy/sunshine · found family · a morally grey villain · a slow-burn romance
+**Inside:** 1920s glamour · amateur sleuth · grumpy/sunshine · found family · a morally grey villain · a sapphic slow-burn romance
 
 *The Amarna Conspiracy* is Book 1 of The Authenticator series. Start reading today.
