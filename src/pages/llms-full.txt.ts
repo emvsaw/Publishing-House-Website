@@ -1,4 +1,5 @@
 import { getCollection } from 'astro:content';
+import { allFreeBooks, freePageUrl, seriesLabel } from '../lib/catalog';
 
 const siteUrl = 'https://redwoodbaypress.com';
 
@@ -19,7 +20,8 @@ export async function GET() {
       `URL: ${siteUrl}/authors/${author.data.slug}/`,
       `Genres: ${author.data.genres.join(', ')}`,
       `Bio: ${author.data.bio}`,
-      author.data.freeBook ? `Free book: ${author.data.freeBook.title} — ${siteUrl}/free/${author.data.slug}/` : '',
+      ...(author.data.series ?? []).map((s) => `Series: ${s.name} — ${s.setting}. ${s.description}`),
+      ...allFreeBooks(author.data).map((f) => `Free book: ${f.title}${f.series ? ` (prequel to ${f.series})` : ''} — ${siteUrl}${freePageUrl(author.data, f.title)}`),
       '',
     ]),
     '## Books',
@@ -30,7 +32,7 @@ export async function GET() {
         `URL: ${siteUrl}/books/${book.id}/`,
         `Author: ${author?.name ?? book.data.authorSlug}`,
         `Genre: ${book.data.genre}`,
-        `Reading order: ${book.data.readingOrder}`,
+        seriesLabel(book) ? `Series: ${seriesLabel(book)}` : `Reading order: ${book.data.readingOrder}`,
         `Description: ${book.data.blurb}`,
         book.data.buyLinks?.amazon ? `Purchase link: ${book.data.buyLinks.amazon}` : 'Status: Coming soon',
         '',

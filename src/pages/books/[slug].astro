@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection, getEntry, render } from 'astro:content';
+import { findFreeBook, freePageUrl, seriesLabel } from '../../lib/catalog';
 
 export async function getStaticPaths() {
   const books = await getCollection('books');
@@ -13,7 +14,8 @@ export async function getStaticPaths() {
 const { book } = Astro.props;
 const author = await getEntry('authors', book.data.authorSlug);
 const { Content } = await render(book);
-const isFree = author?.data.freeBook?.title.trim().toLowerCase() === book.data.title.trim().toLowerCase();
+const isFree = Boolean(findFreeBook(author?.data, book.data.title));
+const series = seriesLabel(book);
 const hasLongDescription = Boolean(book.body?.trim());
 const bookUrl = `https://redwoodbaypress.com/books/${book.id}/`;
 const bookSchema = {
@@ -24,6 +26,10 @@ const bookSchema = {
   genre: book.data.genre,
   image: `https://redwoodbaypress.com${book.data.cover}`,
   url: bookUrl,
+  ...(book.data.series && book.data.seriesOrder ? {
+    isPartOf: { '@type': 'BookSeries', name: book.data.series },
+    position: book.data.seriesOrder,
+  } : {}),
   author: author ? {
     '@type': 'Person',
     name: author.data.name,
@@ -55,6 +61,7 @@ const bookSchema = {
           </p>
         )}
         <h1 class="bd-title">{book.data.title}</h1>
+        {series && <p class="bd-series">{series}</p>}
         <span class="tag genre-tag bd-genre">{book.data.genre}</span>
 
         <div class="bd-blurb">
@@ -62,7 +69,7 @@ const bookSchema = {
         </div>
 
         {isFree && author ? (
-          <a href={`/free/${author.data.slug}/`} class="btn btn-primary bd-btn">
+          <a href={freePageUrl(author.data, book.data.title)} class="btn btn-primary bd-btn">
             Get It Free
           </a>
         ) : book.data.buyLinks?.amazon ? (
@@ -126,6 +133,15 @@ const bookSchema = {
     font-size: clamp(2rem, 4.5vw, 2.75rem);
     line-height: 1.1;
     margin-bottom: 0.75rem;
+  }
+
+  .bd-series {
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted, #6b6b6b);
+    margin: -0.5rem 0 1rem;
   }
 
   .bd-genre {

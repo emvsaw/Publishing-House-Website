@@ -6,7 +6,9 @@ cover: "/images/covers-optimized/clara-regly/the-amarna-conspiracy.jpg"
 blurb: "Berlin, 1924. A dead man's dazzling collection, a student who vanishes, and brilliant fakes in the grandest houses in town. Toni von Treuenfels can't let a forgery go unnamed, however charming the people who own it."
 tagline: "Champagne, jazz, and a forgery worth killing for."
 readingOrder: 1
-featured: true
+series: "The Authenticator"
+seriesOrder: 1
+featured: false
 buyLinks:
   amazon: "https://mybook.to/6q9B1Y"
 ---

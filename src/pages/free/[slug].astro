@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
+import { allFreeBooks, freeBookAnchor as anchor } from '../../lib/catalog';
 
 export async function getStaticPaths() {
   const authors = await getCollection('authors');
@@ -14,14 +15,33 @@ export async function getStaticPaths() {
 }
 
 const { author } = Astro.props;
-const free = author.freeBook!;
+// Pens with one series show a single book; pens with several prequels get a
+// "pick your free prequel" page with every free book on it.
+const freebies = allFreeBooks(author);
+const multi = freebies.length > 1;
+const pageTitle = multi
+  ? `Free Books | ${author.name}`
+  : `Free Book: ${freebies[0].title} | ${author.name}`;
+const pageDescription = multi
+  ? `Get a free prequel from ${author.name}: ${freebies.map(f => f.title).join(' or ')}. Pick a series and start reading.`
+  : `Get ${freebies[0].title} free from ${author.name}. ${freebies[0].blurb}`;
 ---
 
-<BaseLayout
-  title={`Free Book: ${free.title} | ${author.name}`}
-  description={`Get ${free.title} free from ${author.name}. ${free.blurb}`}
->
-  <section class="rm">
+<BaseLayout title={pageTitle} description={pageDescription}>
+  {multi && (
+    <section class="rm-intro">
+      <div class="container">
+        <p class="rm-eyebrow">Free gifts from {author.name}</p>
+        <h1 class="rm-intro-title">Pick Your Free Prequel</h1>
+        <p class="rm-intro-sub">Each series has its own free story. Start with whichever calls to you, or grab both.</p>
+        <nav class="rm-intro-links">
+          {freebies.map(f => <a href={`#${anchor(f.title)}`}>{f.series ?? f.title}</a>)}
+        </nav>
+      </div>
+    </section>
+  )}
+  {freebies.map((free, i) => (
+  <section class={`rm ${multi && i % 2 === 1 ? 'rm--alt' : ''}`} id={anchor(free.title)}>
     <div class="container rm-inner">
       <!-- Cover -->
       <div class="rm-cover">
@@ -31,8 +51,8 @@ const free = author.freeBook!;
 
       <!-- Text + signup -->
       <div class="rm-content">
-        <p class="rm-eyebrow">A free gift from {author.name}</p>
-        <h1 class="rm-title">{free.title}</h1>
+        <p class="rm-eyebrow">{multi && free.series ? `The free prequel to ${free.series}` : `A free gift from ${author.name}`}</p>
+        {multi ? <h2 class="rm-title">{free.title}</h2> : <h1 class="rm-title">{free.title}</h1>}
 
         {free.fullBlurb ? (
           <div class="rm-blurb-full">
@@ -66,13 +86,52 @@ const free = author.freeBook!;
           You'll join {author.name}'s reader list. No spam, unsubscribe anytime.
         </p>
 
-        <p class="rm-back"><a href={`/authors/${author.slug}/`}>&larr; See all books by {author.name}</a></p>
+        {(!multi || i === freebies.length - 1) && (
+          <p class="rm-back"><a href={`/authors/${author.slug}/`}>&larr; See all books by {author.name}</a></p>
+        )}
       </div>
     </div>
   </section>
+  ))}
 </BaseLayout>
 
 <style>
+  .rm-intro {
+    background: var(--color-cream, #faf6ef);
+    padding: clamp(2.5rem, 6vw, 4rem) 0 0;
+    text-align: center;
+  }
+
+  .rm-intro-title {
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    line-height: 1.1;
+    margin-bottom: 0.75rem;
+  }
+
+  .rm-intro-sub {
+    max-width: 560px;
+    margin: 0 auto 1.25rem;
+    font-size: 1.0625rem;
+    line-height: 1.7;
+  }
+
+  .rm-intro-links {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    font-weight: 600;
+  }
+
+  .rm-intro-links a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .rm.rm--alt {
+    background: #ffffff;
+    border-top: 1px solid var(--color-border, #e2ddd0);
+  }
   .rm {
     background: linear-gradient(160deg, var(--color-cream, #faf6ef) 0%, #ffffff 100%);
     padding: clamp(2.5rem, 6vw, 5rem) 0;

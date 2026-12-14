@@ -1,34 +1,37 @@
 ---
 import AuthorLandingLayout from '../../layouts/AuthorLandingLayout.astro';
 import { getCollection } from 'astro:content';
+import { allFreeBooks, findFreeBook, freePageUrl, seriesEyebrow, seriesPosition, sortBySeries } from '../../lib/catalog';
 
 const allAuthors = await getCollection('authors');
 const allBooks = await getCollection('books');
 
 const author = allAuthors.find(a => a.data.slug === 'clara-regly')!.data;
-const books = allBooks
-  .filter(b => b.data.authorSlug === 'clara-regly')
-  .sort((a, b) => b.data.readingOrder - a.data.readingOrder);
+// Every book, grouped by series in the order the author file lists them.
+const books = sortBySeries(author, allBooks.filter(b => b.data.authorSlug === 'clara-regly'));
 
-const freeTitle = author.freeBook?.title?.trim().toLowerCase();
+const isFree = (title: string) => Boolean(findFreeBook(author, title));
+const freeUrl = (title: string) => freePageUrl(author, title);
+
+// Carousel: every paid book, series by series (free prequels have their own bar).
+const heroBooks = books.filter(b => !isFree(b.data.title));
+
+// One card and one shelf per series.
+const seriesList = (author.series ?? []).map(s => {
+  const shelf = books.filter(b => b.data.series === s.name);
+  const numbered = shelf.filter(b => seriesPosition(b) > 0);
+  const free = allFreeBooks(author).find(f => f.series === s.name);
+  return { ...s, shelf, numbered, firstBook: numbered[0], free };
+});
+const unshelved = books.filter(b => !seriesList.some(s => s.name === b.data.series));
+
 const soonTitle = author.comingSoon?.title?.trim().toLowerCase();
-// Keep the free reader magnet in its own opt-in bar; show every other book in the carousel.
-// Start with the established featured title, then continue newest-first.
-const carouselBooks = books.filter(b => b.data.title.trim().toLowerCase() !== freeTitle);
-const featuredCarouselBook = carouselBooks.find(b => b.data.title === 'The Amarna Conspiracy');
-const heroBooks = featuredCarouselBook
-  ? [featuredCarouselBook, ...carouselBooks.filter(b => b !== featuredCarouselBook)]
-  : carouselBooks;
-const listable = books.filter(b => b.data.title.trim().toLowerCase() !== freeTitle && b.data.title.trim().toLowerCase() !== soonTitle);
-const latestReleases = listable.slice(0, 2);
-// "All Books in Reading Order" = the complete catalogue (by reading order).
-const fullCatalog = [...books].sort((a, b) => a.data.readingOrder - b.data.readingOrder);
 // The Coming Soon banner's cover is author frontmatter, but it usually also
 // exists as a real book entry — link to that book's page when it matches.
 const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCase() === soonTitle) : undefined;
 ---
 
-<AuthorLandingLayout title={`${author.name} | Historical Mystery Author`} description={`Books by ${author.name}. Art, forgery, and quiet courage in 1920s Europe.`} authorName={author.name}>
+<AuthorLandingLayout title={`${author.name} | Historical Mystery Author`} description={`Books by ${author.name}. 1920s historical mysteries with slow-burn romance, from the Hollywood backlots to the art world of Europe.`} authorName={author.name}>
 
   <!-- HERO: Book Carousel -->
   <section class="ml-hero" id="books">
@@ -37,6 +40,7 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
         <div class={`ml-hero-slide ${i === 0 ? 'active' : ''}`} data-index={i}>
           <div class="ml-hero-inner container">
             <div class="ml-hero-text">
+              {seriesEyebrow(book) && <p class="ml-hero-series">{seriesEyebrow(book)}</p>}
               <h1 class="ml-hero-title"><a href={`/books/${book.id}/`}>{book.data.title}</a></h1>
               <p class="ml-hero-tagline">{book.data.tagline ?? "An authenticator with a sharp eye. A Europe full of beautiful lies."}</p>
               <p class="ml-hero-blurb">{book.data.blurb}</p>
@@ -78,13 +82,13 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
     <div class="container">
       <div class="al-optin" id="newsletter">
         {author.freeBook && (
-          <a class="ml-freebook-cover" href={`/free/${author.slug}/`} aria-label={`Get ${author.freeBook.title} free`}>
+          <a class="ml-freebook-cover" href={freeUrl(author.freeBook.title)} aria-label={`Get ${author.freeBook.title} free`}>
             <img src={author.freeBook.cover} alt={author.freeBook.title} loading="lazy" />
           </a>
         )}
         <div class="al-optin-text">
           <h2><mark class="ml-optin-highlight">Get {author.freeBook ? `"${author.freeBook.title}"` : 'a Free Book'} from {author.name}</mark></h2>
-          <p>{author.freeBook?.blurb ?? 'Join the mailing list for exclusive content, new release alerts, and the free Authenticator prequel.'}</p>
+          <p>{author.freeBook?.blurb ?? 'Join the mailing list for exclusive content and new release alerts.'}</p>
         </div>
         <div class="al-optin-form-wrap">
           <a class="btn al-btn-dark" href="https://redwoodbaypress.com/#newsletter">Get the Free Story &amp; Subscribe</a>
@@ -93,6 +97,52 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
       </div>
     </div>
   </div>
+
+  <!-- Choose Your Series -->
+  {seriesList.length > 1 && (
+    <section class="al-section cr-series" id="series">
+      <div class="container">
+        <div class="section-title">
+          <span>Two Series, One Decade</span>
+          <h2>Choose Your Series</h2>
+        </div>
+        <div class="cr-series-grid">
+          {seriesList.map(s => (
+            <article class="cr-series-card">
+              <div class="cr-series-fan" aria-hidden="true">
+                {s.numbered.slice(0, 3).map(b => (
+                  <img src={b.data.cover} alt="" loading="lazy" />
+                ))}
+              </div>
+              <h3 class="cr-series-name">{s.name}</h3>
+              <p class="cr-series-hook">{s.hook}</p>
+              <ul class="cr-series-meta">
+                <li>{s.setting}</li>
+                {s.romance && <li>{s.romance}</li>}
+                <li>{s.numbered.length} {s.numbered.length === 1 ? 'book' : 'books'}{s.free ? ' + a free prequel' : ''}</li>
+              </ul>
+              <p class="cr-series-desc">{s.description}</p>
+              <div class="cr-series-actions">
+                {s.firstBook && (
+                  s.firstBook.data.buyLinks?.amazon ? (
+                    <a href={s.firstBook.data.buyLinks.amazon} class="btn btn-primary" target="_blank" rel="noopener">Start with Book 1</a>
+                  ) : (
+                    <a href={`/books/${s.firstBook.id}/`} class="btn btn-primary">Start with Book 1</a>
+                  )
+                )}
+                <a href={`#${s.slug}`} class="ml-release-link">See the series &darr;</a>
+              </div>
+              {s.free && (
+                <p class="cr-series-free">
+                  New to the series? <a href={freeUrl(s.free.title)}>Get the prequel, <em>{s.free.title}</em>, free</a>
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
 
   <!-- About -->
   <section class="al-section al-section-light" id="about">
@@ -109,41 +159,6 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
       </div>
     </div>
   </section>
-
-  <!-- Latest Releases -->
-  {latestReleases.length > 0 && (
-    <section class="al-section al-latest-releases">
-      <div class="container">
-        <div class="section-title" style="text-align:left;">
-          <span>Latest Releases</span>
-        </div>
-        <div class="al-releases-grid">
-          {latestReleases.map(book => (
-            <div class="al-release-card">
-              <a href={`/books/${book.id}/`} class="cover-wrap">
-                <img src={book.data.cover} alt={book.data.title} loading="lazy" />
-              </a>
-              <div class="release-info">
-                <h3><a href={`/books/${book.id}/`}><mark>{book.data.title}</mark></a></h3>
-                {book.data.tagline && <p class="ml-card-tagline">{book.data.tagline}</p>}
-                <p class="blurb">{book.data.blurb}</p>
-                <div class="ml-release-actions">
-                  {book.data.buyLinks?.amazon ? (
-                    <a href={book.data.buyLinks.amazon} class="btn btn-primary" target="_blank" rel="noopener">
-                      Buy on Amazon
-                    </a>
-                  ) : (
-                    <span class="btn-soon">Coming Soon</span>
-                  )}
-                  <a href={`/books/${book.id}/`} class="ml-release-link">Read More &rarr;</a>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  )}
 
   <!-- Coming Soon -->
   {author.comingSoon && (
@@ -173,35 +188,40 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
     </section>
   )}
 
-  <!-- All Books -->
-  {fullCatalog.length > 0 && (
-    <section class="al-section" id="all-books">
+  <!-- Series shelves, each in reading order -->
+  {[
+    ...seriesList.map(s => ({ id: s.slug, eyebrow: 'In Reading Order', heading: s.name, shelf: s.shelf })),
+    ...(unshelved.length > 0 ? [{ id: 'all-books', eyebrow: 'More Books', heading: `By ${author.name}`, shelf: unshelved }] : []),
+  ].map(group => (
+    <section class="al-section cr-shelf" id={group.id}>
       <div class="container">
         <div class="section-title" style="text-align:left;">
-          <span>All Books in Reading Order</span>
-          <h2>By {author.name}</h2>
+          <span>{group.eyebrow}</span>
+          <h2>{group.heading}</h2>
         </div>
         <div class="book-grid">
-          {fullCatalog.map(book => {
-            const isFree = book.data.title.trim().toLowerCase() === freeTitle;
-            const detailUrl = isFree ? `/free/${author.slug}/` : `/books/${book.id}/`;
+          {group.shelf.map(book => {
+            const free = isFree(book.data.title);
+            const detailUrl = free ? freeUrl(book.data.title) : `/books/${book.id}/`;
+            const pos = book.data.series ? seriesPosition(book) : undefined;
             return (
               <div class="card book-card">
                 <a href={detailUrl} class="cover-wrap">
                   <img src={book.data.cover} alt={book.data.title} loading="lazy" />
                 </a>
                 <div class="info">
+                  {pos !== undefined && <span class="cr-book-number">{pos === 0 ? 'Prequel' : `Book ${pos}`}</span>}
                   <h4><a href={detailUrl}>{book.data.title}</a></h4>
-                  <span class="tag genre-tag">{book.data.genre}</span>
+                  <span class="tag genre-tag">{free ? 'Free Prequel' : book.data.genre}</span>
                   {book.data.tagline && <p class="ml-card-tagline">{book.data.tagline}</p>}
                   <p class="book-card-blurb">
                     {book.data.blurb}
                   </p>
-                  {(isFree || book.data.buyLinks?.amazon) && (
+                  {(free || book.data.buyLinks?.amazon) && (
                     <a href={detailUrl} class="ml-release-link ml-card-link">Read More &rarr;</a>
                   )}
-                  {isFree ? (
-                    <a href={`/free/${author.slug}/`} class="btn btn-outline book-card-btn">
+                  {free ? (
+                    <a href={detailUrl} class="btn btn-outline book-card-btn">
                       Get It Free
                     </a>
                   ) : book.data.buyLinks?.amazon ? (
@@ -220,7 +240,7 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
         </div>
       </div>
     </section>
-  )}
+  ))}
 
   <!-- Bottom Newsletter -->
   <section class="al-section al-bottom-newsletter ml-bottom-nl">
@@ -698,6 +718,149 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
     z-index: -1;
   }
 
+  /* Series eyebrow above the carousel title */
+  :global(.ml-hero-series) {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #ffffff;
+    opacity: 0.75;
+    margin-bottom: 0.6rem;
+  }
+
+  /* Choose Your Series */
+  :global(.cr-series-grid) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+
+  :global(.cr-series-card) {
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid #d5e0eb;
+    border-top: 4px solid #1B3A5C;
+    border-radius: 8px;
+    padding: 2rem;
+    box-shadow: 0 6px 24px rgba(27, 58, 92, 0.08);
+  }
+
+  :global(.cr-series-fan) {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    height: 190px;
+    margin-bottom: 1.5rem;
+  }
+
+  :global(.cr-series-fan) img {
+    width: 110px;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: 3px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
+
+  :global(.cr-series-fan) img:nth-child(1) { transform: rotate(-7deg) translateX(18px); }
+  :global(.cr-series-fan) img:nth-child(2) { position: relative; z-index: 2; transform: translateY(-10px); }
+  :global(.cr-series-fan) img:nth-child(3) { transform: rotate(7deg) translateX(-18px); }
+
+  :global(.cr-series-name) {
+    font-family: 'Poppins', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #1B3A5C;
+    line-height: 1.2;
+    margin-bottom: 0.4rem;
+    text-align: center;
+  }
+
+  :global(.cr-series-hook) {
+    font-style: italic;
+    color: #1B3A5C;
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+
+  :global(.cr-series-meta) {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+
+  :global(.cr-series-meta) li {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #1B3A5C;
+    background: #e8eff6;
+    border-radius: 999px;
+    padding: 0.3rem 0.75rem;
+  }
+
+  :global(.cr-series-desc) {
+    color: #444444;
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    margin-bottom: 1.5rem;
+  }
+
+  :global(.cr-series-actions) {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+  }
+
+  :global(.cr-series-free) {
+    margin: 1.25rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px dashed #d5e0eb;
+    text-align: center;
+    font-size: 0.875rem;
+    color: #555555;
+  }
+
+  :global(.cr-series-free) a {
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Series shelves: show each cover at its own shape (the Bexley covers are
+     taller than 2:3, so the default cropped frame would cut their titles). */
+  :global(.cr-shelf .book-card .cover-wrap) {
+    aspect-ratio: auto;
+  }
+
+  :global(.cr-shelf .book-card .cover-wrap img) {
+    height: auto;
+    display: block;
+  }
+
+  /* Book number, shown above each title on the shelves */
+  :global(.cr-book-number) {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #4a6b8c;
+    margin-bottom: 0.3rem;
+  }
+
+  :global(.cr-shelf + .cr-shelf) {
+    padding-top: 0;
+  }
+
   /* Bottom Newsletter — dark navy like hero */
   :global(.ml-bottom-nl) {
     background: #1B3A5C !important;
@@ -814,6 +977,15 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
     :global(.al-releases-grid) {
       grid-template-columns: 1fr;
       gap: 2rem;
+    }
+    :global(.cr-series-grid) {
+      grid-template-columns: 1fr;
+    }
+    :global(.cr-series-card) {
+      padding: 1.5rem;
+    }
+    :global(.ml-hero-series) {
+      font-size: 0.75rem;
     }
     :global(.al-release-card) {
       flex-direction: column;

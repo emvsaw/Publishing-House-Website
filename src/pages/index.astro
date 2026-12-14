@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
+import { allFreeBooks, findFreeBook, freePageUrl, sortBySeries } from '../lib/catalog';
 
 const allAuthors = (await getCollection('authors'))
   .sort((a, b) => a.data.name.localeCompare(b.data.name));
@@ -14,48 +15,44 @@ const authorMap = Object.fromEntries(allAuthors.map(a => [a.data.slug, a.data]))
 
 // Normalize paid books and free reader magnets into one card shape, then mix
 // across pens (round-robin) so genres alternate instead of clustering by pen.
-// Within each pen: the free book first, then the series in order.
-const cardsByAuthor = new Map();
-const bucketFor = (slug) => {
-  if (!cardsByAuthor.has(slug)) cardsByAuthor.set(slug, { free: null, books: [] });
-  return cardsByAuthor.get(slug);
-};
-
-for (const a of allAuthors) {
-  if (a.data.freeBook) {
-    bucketFor(a.data.slug).free = {
-      kind: 'free',
-      title: a.data.freeBook.title,
-      cover: a.data.freeBook.cover,
-      authorSlug: a.data.slug,
-      genre: a.data.genres?.[0] ?? 'Free Book',
-      freeUrl: `/free/${a.data.slug}/`,
-      // The reader magnet's own landing page is the "corresponding page" to link to.
-      detailUrl: `/free/${a.data.slug}/`,
-    };
-  }
-}
-for (const b of allBooks) {
-  const bucket = bucketFor(b.data.authorSlug);
+// Within each pen: series in order, each series' free prequel first.
+const authorCardLists = allAuthors.map(a => {
+  const author = a.data;
+  const frees = allFreeBooks(author);
+  const freeCard = (f) => ({
+    kind: 'free',
+    title: f.title,
+    cover: f.cover,
+    authorSlug: author.slug,
+    genre: author.genres?.[0] ?? 'Free Book',
+    // The reader magnet's own landing page is the "corresponding page" to link to.
+    freeUrl: freePageUrl(author, f.title),
+    detailUrl: freePageUrl(author, f.title),
+    series: f.series,
+  });
   // A pen's reader magnet may also exist as a book file (e.g. a free prequel).
   // Skip the paid-style card so it only shows once, as the free card.
-  if (bucket.free && bucket.free.title.trim().toLowerCase() === b.data.title.trim().toLowerCase()) continue;
-  bucket.books.push({
-    kind: 'book',
-    title: b.data.title,
-    cover: b.data.cover,
-    authorSlug: b.data.authorSlug,
-    genre: b.data.genre,
-    amazon: b.data.buyLinks?.amazon,
-    readingOrder: b.data.readingOrder,
-    detailUrl: `/books/${b.id}/`,
-  });
-}
-
-const authorCardLists = [...cardsByAuthor.values()].map(({ free, books }) => {
-  books.sort((a, b) => a.readingOrder - b.readingOrder);
-  return free ? [free, ...books] : books;
-});
+  const books = sortBySeries(author, allBooks.filter(b => b.data.authorSlug === author.slug))
+    .filter(b => !findFreeBook(author, b.data.title));
+  const cards = [];
+  const placed = new Set();
+  for (const b of books) {
+    const f = frees.find(f => f.series && f.series === b.data.series && !placed.has(f));
+    if (f) { cards.push(freeCard(f)); placed.add(f); }
+    cards.push({
+      kind: 'book',
+      title: b.data.title,
+      cover: b.data.cover,
+      authorSlug: b.data.authorSlug,
+      genre: b.data.genre,
+      amazon: b.data.buyLinks?.amazon,
+      detailUrl: `/books/${b.id}/`,
+    });
+  }
+  // Free books not tied to a listed series lead the pen's list.
+  const loose = frees.filter(f => !placed.has(f)).map(freeCard);
+  return [...loose, ...cards];
+}).filter(l => l.length > 0);
 const totalCards = authorCardLists.reduce((n, l) => n + l.length, 0);
 const mixedBooks = [];
 for (let i = 0; mixedBooks.length < totalCards; i++) {

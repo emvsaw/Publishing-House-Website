@@ -1,11 +1,19 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getCollection } from 'astro:content';
+import { allFreeBooks, freePageUrl } from '../../lib/catalog';
 
 const authors = await getCollection('authors');
-const freebies = authors
-  .filter(a => a.data.freeBook)
-  .map(a => ({ author: a.data, free: a.data.freeBook!, genre: a.data.genres?.[0] }));
+// One card per free book; a pen with several prequels gets one card each,
+// linking to that book's spot on the pen's free page.
+const freebies = authors.flatMap(a => {
+  return allFreeBooks(a.data).map(free => ({
+    author: a.data,
+    free,
+    genre: a.data.genres?.[0],
+    url: freePageUrl(a.data, free.title),
+  }));
+});
 ---
 
 <BaseLayout
@@ -24,9 +32,9 @@ const freebies = authors
 
   <section class="ff-list">
     <div class="container">
-      {freebies.map(({ author, free, genre }) => (
+      {freebies.map(({ author, free, genre, url }) => (
         <div class="ff-card">
-          <a class="ff-cover" href={`/free/${author.slug}/`} aria-label={`Get ${free.title} free`}>
+          <a class="ff-cover" href={url} aria-label={`Get ${free.title} free`}>
             <span class="ff-badge">Free</span>
             <img src={free.cover} alt={free.title} loading="lazy" />
           </a>
@@ -37,7 +45,7 @@ const freebies = authors
             </p>
             <h2 class="ff-title">{free.title}</h2>
             <p class="ff-blurb">{free.blurb}</p>
-            <a href={`/free/${author.slug}/`} class="btn btn-primary">Get It Free</a>
+            <a href={url} class="btn btn-primary">Get It Free</a>
           </div>
         </div>
       ))}
