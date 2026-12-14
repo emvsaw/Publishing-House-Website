@@ -94,7 +94,7 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
           <p>{author.freeBook?.blurb ?? 'Join the mailing list for exclusive content and new release alerts.'}</p>
         </div>
         <div class="al-optin-form-wrap">
-          <a class="btn al-btn-dark" href={author.freeBook?.link ?? "https://redwoodbaypress.com/#newsletter"} target="_blank" rel="noopener">Get the Free Story &amp; Subscribe</a>
+          <a class="btn cr-subscribe-btn" href={author.freeBook?.link ?? "https://redwoodbaypress.com/#newsletter"} target="_blank" rel="noopener">Get the Free Story &amp; Subscribe</a>
           <p class="al-optin-privacy">Your information is safe. Unsubscribe anytime.</p>
         </div>
       </div>
@@ -250,7 +250,7 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
     <div class="container">
       <h2 class="al-bottom-nl-heading"><mark class="ml-highlight">Never Miss a New Release</mark></h2>
       <p class="al-bottom-nl-desc">Join {author.name}'s mailing list for exclusive content, early cover reveals, and new release alerts delivered straight to your inbox.</p>
-      <a class="btn btn-primary" href={author.freeBook?.link ?? "https://redwoodbaypress.com/#newsletter"} target="_blank" rel="noopener">Get the Free Story &amp; Subscribe</a>
+      <a class="btn cr-subscribe-btn" href={author.freeBook?.link ?? "https://redwoodbaypress.com/#newsletter"} target="_blank" rel="noopener">Get the Free Story &amp; Subscribe</a>
       <p class="al-bottom-nl-privacy">Your information is safe. Unsubscribe anytime.</p>
     </div>
   </section>
@@ -863,6 +863,30 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
 
   :global(.cr-shelf + .cr-shelf) {
     padding-top: 0;
+  }
+
+  /* Subscribe buttons (opt-in bar + bottom newsletter): white, blue on hover */
+  :global(a.btn.cr-subscribe-btn) {
+    display: inline-block;
+    padding: 0.85rem 2.5rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    background: #ffffff;
+    color: #1B3A5C !important;
+    border: 2px solid #ffffff;
+    border-radius: 4px;
+    text-align: center;
+    transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+  }
+
+  :global(a.btn.cr-subscribe-btn):hover {
+    background: #8BB8E0;
+    border-color: #8BB8E0;
+    color: #0f2438 !important;
+    transform: translateY(-2px);
   }
 
   /* Bottom Newsletter — dark navy like hero */
