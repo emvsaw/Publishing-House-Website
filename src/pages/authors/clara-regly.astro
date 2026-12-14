@@ -20,8 +20,11 @@ const heroBooks = books.filter(b => !isFree(b.data.title));
 const seriesList = (author.series ?? []).map(s => {
   const shelf = books.filter(b => b.data.series === s.name);
   const numbered = shelf.filter(b => seriesPosition(b) > 0);
+  // Cover fan: Book 1 in the raised middle spot, Book 2 left, Book 3 right.
+  const [one, two, three] = numbered;
+  const fan = three ? [two, one, three] : numbered.slice(0, 3);
   const free = allFreeBooks(author).find(f => f.series === s.name);
-  return { ...s, shelf, numbered, firstBook: numbered[0], free };
+  return { ...s, shelf, numbered, fan, firstBook: numbered[0], free };
 });
 const unshelved = books.filter(b => !seriesList.some(s => s.name === b.data.series));
 
@@ -91,7 +94,7 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
           <p>{author.freeBook?.blurb ?? 'Join the mailing list for exclusive content and new release alerts.'}</p>
         </div>
         <div class="al-optin-form-wrap">
-          <a class="btn al-btn-dark" href="https://redwoodbaypress.com/#newsletter">Get the Free Story &amp; Subscribe</a>
+          <a class="btn al-btn-dark" href={author.freeBook?.link ?? "https://redwoodbaypress.com/#newsletter"} target="_blank" rel="noopener">Get the Free Story &amp; Subscribe</a>
           <p class="al-optin-privacy">Your information is safe. Unsubscribe anytime.</p>
         </div>
       </div>
@@ -110,7 +113,7 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
           {seriesList.map(s => (
             <article class="cr-series-card">
               <div class="cr-series-fan" aria-hidden="true">
-                {s.numbered.slice(0, 3).map(b => (
+                {s.fan.map(b => (
                   <img src={b.data.cover} alt="" loading="lazy" />
                 ))}
               </div>
@@ -247,7 +250,7 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
     <div class="container">
       <h2 class="al-bottom-nl-heading"><mark class="ml-highlight">Never Miss a New Release</mark></h2>
       <p class="al-bottom-nl-desc">Join {author.name}'s mailing list for exclusive content, early cover reveals, and new release alerts delivered straight to your inbox.</p>
-      <a class="btn btn-primary" href="https://redwoodbaypress.com/#newsletter">Get the Free Story &amp; Subscribe</a>
+      <a class="btn btn-primary" href={author.freeBook?.link ?? "https://redwoodbaypress.com/#newsletter"} target="_blank" rel="noopener">Get the Free Story &amp; Subscribe</a>
       <p class="al-bottom-nl-privacy">Your information is safe. Unsubscribe anytime.</p>
     </div>
   </section>
@@ -763,8 +766,9 @@ const comingSoonBook = soonTitle ? books.find(b => b.data.title.trim().toLowerCa
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
   }
 
+  :global(.cr-series-fan) img { position: relative; z-index: 1; }
   :global(.cr-series-fan) img:nth-child(1) { transform: rotate(-7deg) translateX(18px); }
-  :global(.cr-series-fan) img:nth-child(2) { position: relative; z-index: 2; transform: translateY(-10px); }
+  :global(.cr-series-fan) img:nth-child(2) { z-index: 3; transform: translateY(-10px); }
   :global(.cr-series-fan) img:nth-child(3) { transform: rotate(7deg) translateX(-18px); }
 
   :global(.cr-series-name) {
